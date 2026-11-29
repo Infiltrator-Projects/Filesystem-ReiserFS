@@ -1,5 +1,7 @@
 # Filesystem-ReiserFS
 
+> **Provider format boundary.** ReiserFS 3.5 and 3.6 remain native versions of one provider. The reader recognises their distinct signatures and key formats, including mixed key representations; this does not establish complete support for every legacy layout, journal mode, or native format/mutation operation. Reiser4 is outside this repository's scope.
+
 ## 1. Purpose and format scope
 
 ReiserFS, a journaled tree-based filesystem. This repository is the designated independent implementation home for InfiltratorOS. **Independent Common V2 read-only development provider. No published release yet.**
