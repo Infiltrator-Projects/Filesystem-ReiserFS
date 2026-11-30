@@ -4,7 +4,7 @@
 
 ## 1. Purpose and format scope
 
-ReiserFS, a journaled tree-based filesystem. This repository is the designated independent implementation home for InfiltratorOS. **Independent Common V2 read-only development provider. No published release yet.**
+ReiserFS, a journaled tree-based filesystem. This repository is the designated independent implementation home for InfiltratorOS. **Independent Common V2 read-only development provider. v0.1.0 runtime release published.**
 
 ## 2. On-disk architecture and invariants
 
@@ -20,7 +20,7 @@ Mutation, formatting, check/repair and DEFRAG map/plan/execute/verify/recover re
 
 ## 5. Build, installation and release
 
-The target installation is `/System/Filesystems/REISERFS.so` and `/System/Resources/Documentation/Filesystem-ReiserFS.pdf`. Neither file is currently distributed by this repository. Once the implementation qualifies, the intended release is a portable amd64 DEB and CPU-native source-first RUN, with GitHub's automatic source archive. For development, check out the exact Libraries revision pinned in CI and run `make carrier` or `make check`. These targets are not installable releases.
+The target installation is `/System/Filesystems/REISERFS.so` and `/System/Resources/Documentation/Filesystem-ReiserFS.pdf`. [v0.1.0 runtime release](https://github.com/Infiltrator-Projects/Filesystem-ReiserFS/releases/tag/v0.1.0) is published with the amd64 DEB and native RUN. Published release scope is distinct from subsequent main-branch changes and further qualification. For development, check out the exact Libraries revision pinned in CI and run `make carrier` or `make check`. These targets are not installable releases.
 
 ## 6. Qualification and limitations
 
@@ -37,4 +37,4 @@ Independent ReiserFS images, malformed items, invalid key ordering and dirty jou
 - [Project philosophy](docs/PHILOSOPHY.md)
 - [Common ABI](https://github.com/Infiltrator-Projects/Libraries)
 
-Preserve inherited notices and licences on source extraction; new project-authored code uses GPL-3.0-or-later. The [technical reference](docs/ReiserFS-TECHNICAL-REFERENCE.md) expands original-format research. The PDF preserves both older documents as historical appendices; installation remains pending. Central code or test results are not evidence of an independent provider.
+Preserve inherited notices and licences on source extraction; new project-authored code uses GPL-3.0-or-later. The [technical reference](docs/ReiserFS-TECHNICAL-REFERENCE.md) expands original-format research. The PDF preserves both older documents as historical appendices; published runtime and additional qualification are recorded separately. Central code or test results are not evidence of an independent provider.
