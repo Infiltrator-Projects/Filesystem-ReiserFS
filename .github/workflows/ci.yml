@@ -10,13 +10,6 @@ jobs:
   read-only:
     runs-on: [self-hosted, Linux, X64, linux-native]
     steps:
-      - name: Prepare isolated Ubuntu build environment
-        shell: bash
-        run: |
-          set -euo pipefail
-          export DEBIAN_FRONTEND=noninteractive
-          apt-get update
-          apt-get install -y ca-certificates sudo git curl jq gh unzip zip xz-utils build-essential
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
@@ -32,8 +25,10 @@ jobs:
 
       - name: Independently format and qualify actual clean ReiserFS media
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y reiserfsprogs
+          for p in reiserfsprogs; do
+            status=$(dpkg-query -W -f='${Status}' "$p" 2>/dev/null || true)
+            [[ "$status" == 'install ok installed' ]] || { echo "::error::Missing native prerequisite $p"; exit 1; }
+          done
           for version in 3.5 3.6; do
             truncate -s 64M "reiser-$version.img"
             mkreiserfs -q -f -f --format "$version" "reiser-$version.img"
@@ -44,11 +39,6 @@ jobs:
             sha256sum -c before.sha256
           done
 
-    container:
-      image: ubuntu:24.04
-    defaults:
-      run:
-        shell: bash
   publish:
     needs: read-only
     if: github.ref == 'refs/heads/main'
@@ -56,13 +46,6 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Prepare isolated Ubuntu build environment
-        shell: bash
-        run: |
-          set -euo pipefail
-          export DEBIAN_FRONTEND=noninteractive
-          apt-get update
-          apt-get install -y ca-certificates sudo git curl jq gh unzip zip xz-utils build-essential
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
@@ -108,18 +91,19 @@ jobs:
             cmp "docs/ReiserFS.pdf" "$work/extract/$pdf"
             test "$(nm -D --defined-only "$work/extract/$so" | awk '{print $3}')" = infiltrator_filesystem_api_v2
           done
-          test ! -e "/$pdf"
-          test ! -e "/$so"
-          sudo dpkg -i "$work/native/$deb"
-          cmp "docs/ReiserFS.pdf" "/$pdf"
-          cmp "$work/extract/$so" "/$so"
-          sudo dpkg --purge infiltrator-filesystem-reiserfs
-          test ! -e "/$pdf"
-          test ! -e "/$so"
+          package_root="$work/test-root"
+          mkdir -p "$package_root" "$work/control"
+          dpkg-deb -e "$work/native/$deb" "$work/control"
+          for hook in preinst postinst prerm postrm triggers; do test ! -e "$work/control/$hook"; done
+          deps=$(dpkg-deb -f "$work/native/$deb" Depends)
+          if [[ -n "$deps" ]]; then dpkg-checkbuilddeps -d "$deps" /dev/null; fi
+          test ! -e "$package_root/$pdf"
+          test ! -e "$package_root/$so"
+          dpkg --force-not-root --force-depends --log="$work/dpkg.log" --root "$package_root" --install "$work/native/$deb"
+          cmp "docs/ReiserFS.pdf" "$package_root/$pdf"
+          cmp "$work/extract/$so" "$package_root/$so"
+          dpkg --force-not-root --log="$work/dpkg.log" --root "$package_root" --purge infiltrator-filesystem-reiserfs
+          test ! -e "$package_root/$pdf"
+          test ! -e "$package_root/$so"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           gh release create "v$version" --target "$GITHUB_SHA" --title "ReiserFS v$version" --notes "Read-only Common V2 provider and reference PDF; exact-revision development and native build tests passed. Physical boot and unadvertised operations are not qualified." "dist/$deb" "$run"
-    container:
-      image: ubuntu:24.04
-    defaults:
-      run:
-        shell: bash
