@@ -8,8 +8,15 @@ permissions:
   contents: read
 jobs:
   read-only:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, linux-native]
     steps:
+      - name: Prepare isolated Ubuntu build environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y ca-certificates sudo git curl jq gh unzip zip xz-utils build-essential
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
@@ -37,13 +44,25 @@ jobs:
             sha256sum -c before.sha256
           done
 
+    container:
+      image: ubuntu:24.04
+    defaults:
+      run:
+        shell: bash
   publish:
     needs: read-only
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, linux-native]
     permissions:
       contents: write
     steps:
+      - name: Prepare isolated Ubuntu build environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y ca-certificates sudo git curl jq gh unzip zip xz-utils build-essential
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
@@ -99,3 +118,8 @@ jobs:
           test ! -e "/$so"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           gh release create "v$version" --target "$GITHUB_SHA" --title "ReiserFS v$version" --notes "Read-only Common V2 provider and reference PDF; exact-revision development and native build tests passed. Physical boot and unadvertised operations are not qualified." "dist/$deb" "$run"
+    container:
+      image: ubuntu:24.04
+    defaults:
+      run:
+        shell: bash
