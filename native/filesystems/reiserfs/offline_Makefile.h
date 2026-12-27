@@ -12,7 +12,7 @@ BASE = -std=c11 -Wall -Wextra -Werror -I$(COMMON_INCLUDE)
 SRC = native/filesystems/reiserfs/reiserfs.c
 .PHONY: all check clean
 all: build/REISERFS.so
-build/REISERFS.so: $(SRC) $(wildcard native/filesystems/reiserfs/offline_*.h) Makefile $(BYTE_OBJECT)
+build/REISERFS.so: $(SRC) Makefile $(BYTE_OBJECT)
 	mkdir -p build
 	$(CC) $(BASE) $(CFLAGS) -fPIC -fvisibility=hidden -shared $(MODULE_FLAGS) -o $@ $< $(BYTE_OBJECT)
 ifeq ($(findstring -fsanitize=,$(CFLAGS)),)
@@ -21,8 +21,13 @@ endif
 build/test_reiserfs: tests/test_reiserfs.c Makefile
 	mkdir -p build
 	$(CC) $(BASE) $(CFLAGS) -o $@ $< -ldl
-check: all build/test_reiserfs
+build/test_offline: tests/test_offline.c Makefile
+	mkdir -p build
+	$(CC) $(BASE) $(CFLAGS) -o $@ $< -ldl
+check: all build/test_reiserfs build/test_offline
 	build/test_reiserfs ./build/REISERFS.so
+	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	for s in 512 4096; do build/test_offline ./build/REISERFS.so "$$d/test-$$s.img" $$s; done
 clean:
 	rm -rf build
 

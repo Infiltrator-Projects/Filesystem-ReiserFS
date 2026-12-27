@@ -20,6 +20,34 @@ jobs:
       - run: |
           test "$(git hash-object Libraries/include/infiltratr/filesystem_module_v2.h)" = 90730b68a53ecf6a6e304c789501f29c17c728c7
           make check
+      - name: Read restored ReiserFS files independently using GRUB
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d "$RUNNER_TEMP/reiserfs-proof.XXXXXXXX")
+          trap 'rm -rf "$work"' EXIT
+          if ! command -v grub-fstest >/dev/null 2>&1; then
+            (cd "$work" && apt-get download grub-common)
+            packages=("$work"/grub-common_*.deb)
+            test "${#packages[@]}" -eq 1
+            dpkg-deb -x "${packages[0]}" "$work"
+            export PATH="$work/usr/bin:$work/usr/sbin:$PATH"
+          fi
+          python3 -c 'import sys; a=bytearray((i*7+5)%256 for i in range(256))*32768+bytearray([5]); a[4096]=196; sys.stdout.buffer.write(a)' >"$work/expected"
+          for mode in 512 4096 mkfs; do
+            sector=$mode
+            extra=()
+            if [[ "$mode" == mkfs ]]; then sector=512; extra=(mkfs); fi
+            img="$work/$mode.img"
+            build/test_offline ./build/REISERFS.so "$img" "$sector" "${extra[@]}"
+            grub-fstest "$img" cat /PROOF >"$work/actual"
+            cmp "$work/expected" "$work/actual"
+            grub-fstest "$img" cat /BLOCKER >"$work/blocker"
+            printf KEEP | cmp - "$work/blocker"
+            reiserfsck --check --yes "$img"
+          done
+      - name: Sanitized tests
+        run: |
           make clean
           make CFLAGS="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer" check
 
