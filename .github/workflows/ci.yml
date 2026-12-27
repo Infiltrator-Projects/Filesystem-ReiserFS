@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 jobs:
-  read-only:
+  native-reiserfs:
     runs-on: [self-hosted, Linux, X64, linux-native]
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +46,13 @@ jobs:
             printf KEEP | cmp - "$work/blocker"
             reiserfsck --check --yes "$img"
           done
+          img="$work/pending.img"
+          build/test_offline ./build/REISERFS.so "$img" 512 interrupted
+          grub-fstest "$img" cat /PROOF >"$work/old"
+          python3 -c 'import sys; a=bytearray(open(sys.argv[1],"rb").read()); a[4096]=5; sys.stdout.buffer.write(a)' "$work/expected" | cmp - "$work/old"
+          reiserfsck --check --yes "$img"
+          grub-fstest "$img" cat /PROOF >"$work/replayed"
+          python3 -c 'import sys; a=bytearray(open(sys.argv[1],"rb").read()); a[4096]=194; sys.stdout.buffer.write(a)' "$work/expected" | cmp - "$work/replayed"
       - name: Sanitized tests
         run: |
           make clean
@@ -68,7 +75,7 @@ jobs:
           done
 
   publish:
-    needs: read-only
+    needs: native-reiserfs
     if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, Linux, X64, linux-native]
     permissions:
@@ -147,4 +154,4 @@ jobs:
           test ! -e "$package_root/$pdf"
           test ! -e "$package_root/$so"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
-          gh release create "v$version" --target "$GITHUB_SHA" --title "ReiserFS v$version" --notes "Read-only Common V2 provider and reference PDF; exact-revision development and native build tests passed. Physical boot and unadvertised operations are not qualified." "dist/$deb" "$run"
+          gh release create "v$version" --target "$GITHUB_SHA" --title "ReiserFS v$version" --notes "Single freestanding Common V2 driver with 3.5 and 3.6 reading plus bounded 3.6 offline formatting, file writing, checking, relocation and journal recovery. See MIGRATION_STATUS.md for limits." "dist/$deb" "$run"

@@ -50,7 +50,8 @@ int main(int argc,char **argv)
 {
     if(argc!=4&&argc!=5)return 2;
     int external=argc==5 && !strcmp(argv[4],"mkfs");
-    if(argc==5&&!external)return 2;
+    int interrupted=argc==5 && !strcmp(argv[4],"interrupted");
+    if(argc==5&&!external&&!interrupted)return 2;
     void *lib=dlopen(argv[1],RTLD_NOW|RTLD_LOCAL);
     if(!lib){fprintf(stderr,"%s\n",dlerror());return 2;}
     IfsFsModuleApiEntryV2 get=NULL;
@@ -124,6 +125,12 @@ int main(int argc,char **argv)
         CHECK(pread(m.fd,page,4096,start)==4096);
         int pending=i==2||i==3;
         CHECK((memcmp(page+4096-12,"ReIsErLB",8)==0)==pending);
+        if(interrupted&&i==2){
+            /* Leave the committed transaction uninstalled so an independent
+             * journal reader must replay it to find byte 194. */
+            CHECK(pending && !fsync(m.fd));
+            result=0;goto done;
+        }
         if(pending){
             unsigned before=m.writes;
             CHECK(core->mount(&ro,&mount,&info)!=IFS_FS_OK && !mount);
