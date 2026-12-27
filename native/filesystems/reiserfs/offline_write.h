@@ -27,7 +27,7 @@ static int offline_mount(const IfsFsHostRuntimeV2 *h,void **out,IfsFsVolumeInfoV
     Medium *m=NULL;int rc=open_medium(h,1,&m);if(rc)return rc;
     Volume v={0};size_t n=h->structure_bytes<sizeof(*h)?h->structure_bytes:sizeof(*h);
     copy(&v.host,h,n);v.host.structure_bytes=(uint32_t)n;
-    v.blocks=m->total;v.block=B;v.log=m->log;v.loglen=m->loglen;v.root=ROOT;v.journal=LOG;v.jlen=LOG_SIZE;
+    v.blocks=m->total;v.block=B;v.root=ROOT;v.journal=LOG;v.jlen=LOG_SIZE;
     v.super=SUPER;v.variant=2;
     copy(v.label,m->sb+100,16);v.dirty=m->pending;
     v.bitmap=h->allocate(h->context,m->maps*B);

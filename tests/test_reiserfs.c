@@ -92,7 +92,7 @@ int main(int argc,char**argv)
     IfsFsModuleApiEntryV2 entry;*(void**)(&entry)=dlsym(lib,IFS_FS_COMMON_EXPORT_V2);assert(entry);
     const IfsFsModuleApiV2*api=entry();assert(ifs_fs_api_v2_valid(api,"reiserfs"));
     const IfsFsCoreOpsV2*core=(const void*)ifs_fs_group_v2(api,IFS_FS_GROUP_CORE);
-    const IfsFsMetadataOpsV2*meta=(const void*)ifs_fs_group_v2(api,IFS_FS_GROUP_METADATA);assert(core&&meta&&!core->write);
+    const IfsFsMetadataOpsV2*meta=(const void*)ifs_fs_group_v2(api,IFS_FS_GROUP_METADATA);assert(core&&meta&&core->write&&core->create&&ifs_fs_group_v2(api,IFS_FS_GROUP_DEFRAG));
     if(argc==4){int rc=real_test(core,argv[2],(unsigned)strtoul(argv[3],NULL,10));dlclose(lib);return rc;}
     for(unsigned ver=0;ver<2;++ver)for(sector=512;sector<=4096;sector*=8){
         fixture(ver);IfsFsHostRuntimeV2 h={.abi_version=2,.structure_bytes=sizeof(h),.capabilities=IFS_FS_HOST_READ_ONLY,
