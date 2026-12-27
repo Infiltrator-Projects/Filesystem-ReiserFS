@@ -2,7 +2,7 @@
 name: ReiserFS Common V2 development qualification
 on:
   push:
-    branches: [main]
+    branches: [main, qualification/46-filesystems]
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,6 +35,7 @@ jobs:
             sha256sum "reiser-$version.img" > before.sha256
             case "$version" in 3.5) variant=1;; 3.6) variant=2;; esac
             build/test_reiserfs build/REISERFS.so "reiser-$version.img" "$variant"
+            python3 tests/inspect_geometry.py "reiser-$version.img"
             sha256sum -c before.sha256
           done
 
