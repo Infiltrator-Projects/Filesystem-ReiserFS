@@ -100,6 +100,7 @@ static int rebuild(Medium *m)
     m->leaves=0;
     uint8_t *p=new_leaf(m);
     put_stat(p,2,bytes,m->stamp);
+    put32(p+B-44+16,m->uid);put32(p+B-44+20,m->gid);
     copy(put_item(p,1,2,1,3,bytes,m->files+2),directory,bytes);
     for(unsigned i=0;i<m->files;i++){
         rc=put_regular(m,i);if(rc)return rc;

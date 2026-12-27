@@ -14,7 +14,7 @@ typedef struct {
 } Regular;
 typedef struct {
     const IfsFsHostRuntimeV2 *host;
-    unsigned total,free,maps,base,files,pending,leaves,stamp;
+    unsigned total,free,maps,base,files,pending,leaves,stamp,uid,gid;
     uint8_t sb[B],jh[B],pages[MAX_MAPS][B],root[B],leaf[LEAVES][B];
     Regular file[FILE_MAX];
 } Medium;
