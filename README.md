@@ -53,3 +53,5 @@ CI checks mkreiserfs 3.5 and 3.6 images, logical sectors of 512 and 4096 bytes, 
 - [Common ABI](https://github.com/Infiltrator-Projects/Libraries)
 
 Preserve inherited notices and licences on source extraction; new project-authored code uses GPL-3.0-or-later. The [technical reference](docs/ReiserFS-TECHNICAL-REFERENCE.md) expands original-format research. The PDF preserves both older documents as historical appendices; published runtime and additional qualification are recorded separately. Central code or test results are not evidence of an independent provider.
+
+The offline writer supports rename, removal and resizing of regular root files. Directory entries, object IDs, indirect items and allocation bitmaps are committed through the internal journal. `make check` tests both 512 and 4096 byte host sectors.

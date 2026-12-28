@@ -24,7 +24,12 @@ build/test_reiserfs: tests/test_reiserfs.c Makefile
 build/test_offline: tests/test_offline.c Makefile
 	mkdir -p build
 	$(CC) $(BASE) $(CFLAGS) -o $@ $< -ldl
-check: all build/test_reiserfs build/test_offline
+build/test_lifecycle: tests/test_lifecycle.c Makefile
+	mkdir -p build
+	$(CC) $(BASE) $(CFLAGS) -o $@ $< -ldl
+check: all build/test_reiserfs build/test_offline build/test_lifecycle
+	build/test_lifecycle ./build/REISERFS.so reiserfs 512
+	build/test_lifecycle ./build/REISERFS.so reiserfs 4096
 	build/test_reiserfs ./build/REISERFS.so
 	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	for s in 512 4096; do build/test_offline ./build/REISERFS.so "$$d/test-$$s.img" $$s; done

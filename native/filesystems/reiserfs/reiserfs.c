@@ -425,6 +425,9 @@ WRAP(label_path,(void *p,char *s,uint32_t c,uint32_t *n),label_impl(p,s,c,n))
 WRAP(format_volume,(const IfsFsHostRuntimeV2*h,uint32_t v,const char*l,uint32_t f),format_impl(h,v,l,f))
 WRAP(check_volume,(void*h,uint32_t f,uint64_t*n),check_impl(h,f,n))
 WRAP(sync_volume,(void*h),sync_impl(h))
+WRAP(remove_file,(void*h,const char*p),edit_file(h,p,NULL,0,IFS_FS_CORE_REMOVE))
+WRAP(rename_file,(void*h,const char*p,const char*q),edit_file(h,p,q,0,IFS_FS_CORE_RENAME))
+WRAP(truncate_file,(void*h,const char*p,uint64_t n),edit_file(h,p,NULL,n,IFS_FS_CORE_TRUNCATE))
 WRAP(create_file,(void*h,const char*p,uint32_t t),create_impl(h,p,t))
 WRAP(write_file,(void*h,const char*p,uint64_t a,const void*s,uint32_t n),write_impl(h,p,a,s,n))
 WRAP(file_map,(void*h,const char*p,uint64_t a,IfsFsExtentV2*out,uint32_t n,uint32_t*w),file_map_impl(h,p,a,out,n,w))
@@ -463,8 +466,8 @@ static const IfsFsAllocationOpsV2 allocation_ops = {
     .map=allocation_map
 };
 static const IfsFsCoreOpsV2 core={
- .header={2,sizeof(core),IFS_FS_GROUP_CORE,0,IFS_FS_CORE_PROBE|IFS_FS_CORE_MOUNT|IFS_FS_CORE_STAT|IFS_FS_CORE_LIST|IFS_FS_CORE_READ|IFS_FS_CORE_WRITE|IFS_FS_CORE_CREATE},
- .write=write_file,.create=create_file,
+ .header={2,sizeof(core),IFS_FS_GROUP_CORE,0,IFS_FS_CORE_ALL},
+ .write=write_file,.create=create_file,.remove=remove_file,.rename=rename_file,.truncate=truncate_file,
  .probe=probe,.mount=mount,.unmount=unmount,.stat=stat_path,.directory_entry=list_path,.read=read_path};
 static const IfsFsVolumeOpsV2 volume={.header={2,sizeof(volume),IFS_FS_GROUP_VOLUME,0,IFS_FS_VOLUME_QUERY|IFS_FS_VOLUME_LABEL_GET|IFS_FS_VOLUME_FORMAT|IFS_FS_VOLUME_CHECK|IFS_FS_VOLUME_SYNC},
  .check=check_volume,.format=format_volume,.sync=sync_volume,.query=query,.label=label_path};

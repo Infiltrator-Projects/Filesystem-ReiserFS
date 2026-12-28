@@ -89,10 +89,10 @@ static int create_impl(void *handle,const char *path,uint32_t type)
 static int copy_ranges(Medium *m,Medium *next,unsigned file,uint64_t at,
                        const uint8_t *src,unsigned bytes,unsigned dest)
 {
-    Regular *f=m->file+file;uint64_t size=f->size>at+bytes?f->size:at+bytes;
+    Regular *f=m->file+file;uint64_t size=!bytes&&!dest?at:(f->size>at+bytes?f->size:at+bytes);
     if(size>UINT32_MAX)return IFS_FS_UNSUPPORTED;
     unsigned count=block_count(size),old=block_count(f->size);
-    if(count-old>m->free)return IFS_FS_NO_SPACE;
+    if(count>old&&count-old>m->free)return IFS_FS_NO_SPACE;
     unsigned run=0,offset=0,search=m->base,nr=0;
     Span replacement[RUN_MAX];uint8_t buffer[B];
     for(unsigned i=0;i<count;i++){
@@ -130,7 +130,10 @@ static int copy_ranges(Medium *m,Medium *next,unsigned file,uint64_t at,
             replacement[nr++]=(Span){block,1};
         }
     }
-    next->free-=count-old;
+    /* Reclaim the old suffix only in the journalled after-image. */
+    for(;run<f->number;run++,offset=0)
+        for(unsigned j=offset;j<f->runs[run].n;j++)assign(next,f->runs[run].key+j,1);
+    next->free=next->free+old-count;
     Regular *result=next->file+file;
     result->size=size;result->number=nr;copy(result->runs,replacement,nr*sizeof(Span));
     if(!dest)result->stamp=now(next);
@@ -156,5 +159,38 @@ static int write_impl(void *handle,const char *path,uint64_t at,const void *src,
     int file=lookup_regular(m,path+1);
     if(file<0)rc=IFS_FS_NOT_FOUND;
     else if(n)rc=change_file(s,m,(unsigned)file,at,src,n,0);
+    return unpin(s,m,rc);
+}
+
+static int edit_file(void *handle,const char *path,const char *to,uint64_t size,unsigned op)
+{
+    unsigned n;int rc=safe_name(path,&n);if(rc)return rc;
+    if(op==IFS_FS_CORE_RENAME){rc=safe_name(to,&n);if(rc)return rc;}
+    Volume *s;rc=pin(handle,1,0,&s);if(rc)return rc;
+    Medium *m=NULL;rc=s->schedule?IFS_FS_BUSY:open_medium(&s->host,0,&m);
+    if(rc)return unpin(s,m,rc);
+    int index=lookup_regular(m,path+1);
+    if(index<0)return unpin(s,m,IFS_FS_NOT_FOUND);
+    unsigned i=(unsigned)index;
+    if(op==IFS_FS_CORE_TRUNCATE){
+        if(size>s->host.volume_bytes)return unpin(s,m,IFS_FS_NO_SPACE);
+        rc=size==m->file[i].size?IFS_FS_OK:change_file(s,m,i,size,NULL,0,0);
+        return unpin(s,m,rc);
+    }
+    Regular *f=m->file+i;
+    if(op==IFS_FS_CORE_RENAME){
+        int other=lookup_regular(m,to+1);
+        if(other>=0)return unpin(s,m,other==index?IFS_FS_OK:IFS_FS_EXISTS);
+        zero(f->name,sizeof f->name);copy(f->name,to+1,n);
+    }else{
+        /* Rebuild the compact object ID map and leaf keys together. */
+        for(unsigned r=0;r<f->number;r++)
+            for(unsigned b=0;b<f->runs[r].n;b++)assign(m,f->runs[r].key+b,1);
+        m->free+=block_count(f->size);
+        unsigned last=--m->files;
+        if(i!=last){*f=m->file[last];f->node=3+i;}
+    }
+    m->stamp=now(m);rc=commit_tree(m);
+    if(rc)s->dirty=1;else refresh(s,m);
     return unpin(s,m,rc);
 }
