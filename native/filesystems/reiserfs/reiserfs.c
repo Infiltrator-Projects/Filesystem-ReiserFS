@@ -4,7 +4,7 @@
  * This implementation uses only the Common V2 host, no Linux VFS.
  * Modern 64 KiB superblock, distributed bitmaps, internal journal only.
  */
-#include <infiltratr/filesystem_partition_provider_v2.h>
+#include "filesystem_partition_provider_v2.h"
 #include <infiltratr/filesystem_module_v2.h>
 #include <infiltratr/filesystem_block_map_v2.h>
 #include <stdint.h>
