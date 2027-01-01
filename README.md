@@ -56,7 +56,7 @@ Writable mounts require the exclusive durable host and the precise supported tre
 
 ## 5. Build, installation and release
 
-The target installation is `/System/Filesystems/REISERFS.so` and `/System/Resources/Documentation/Filesystem-ReiserFS.pdf`. Build with pinned Common headers under Libraries and run `make check`.
+The target installation is `/System/Libraries/Filesystems/ReiserFS.so` and `/System/Resources/Manuals/Filesystems/ReiserFS.pdf`. Build with pinned Common headers under Libraries and run `make check`.
 
 ## 6. Qualification and limitations
 

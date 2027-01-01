@@ -126,8 +126,8 @@ jobs:
           chmod +x "$run"
           "$run" --profile aggressive --system-package-mode --build-only --output "$work/native"
           deb="filesystem-reiserfs_${version}_amd64.deb"
-          pdf="System/Resources/Documentation/Filesystem-ReiserFS.pdf"
-          so="System/Filesystems/REISERFS.so"
+          pdf="System/Resources/Manuals/Filesystems/ReiserFS.pdf"
+          so="System/Libraries/Filesystems/ReiserFS.so"
           for package in "dist/$deb" "$work/native/$deb"; do
             test "$(dpkg-deb -f "$package" Package)" = 'filesystem-reiserfs'
             test "$(dpkg-deb -f "$package" Version)" = "$version"
