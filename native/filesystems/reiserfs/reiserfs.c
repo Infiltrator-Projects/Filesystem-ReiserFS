@@ -466,15 +466,35 @@ static const IfsFsAllocationOpsV2 allocation_ops = {
     .header={2,sizeof(allocation_ops),IFS_FS_GROUP_ALLOCATION,0,IFS_FS_ALLOCATION_MAP},
     .map=allocation_map
 };
-static const IfsFsCoreOpsV2 core={
- .header={2,sizeof(core),IFS_FS_GROUP_CORE,0,IFS_FS_CORE_ALL},
- .write=write_file,.create=create_file,.remove=remove_file,.rename=rename_file,.truncate=truncate_file,
- .probe=probe,.mount=mount,.unmount=unmount,.stat=stat_path,.directory_entry=list_path,.read=read_path};
+#include "filesystem_identity_v2.h"
+
+static int identify_format_v2(const IfsFsHostRuntimeV2 *h)
+{
+    static const uint64_t offsets[] = { 65588u, 8244u };
+    uint8_t b[9];
+    for (unsigned i = 0; i < sizeof offsets / sizeof offsets[0]; ++i) {
+        int rc = ifs_id_read(h, offsets[i], b, sizeof b);
+        if (rc == IFS_FS_NOT_FOUND) continue;
+        if (rc) return rc;
+        if (ifs_id_bytes(b, "ReIsErFs", 8) || ifs_id_bytes(b, "ReIsEr2Fs", 9) ||
+            ifs_id_bytes(b, "ReIsEr3Fs", 9)) return IFS_FS_OK;
+    }
+    return IFS_FS_NOT_FOUND;
+}
+
+static const IfsFsIdentityCoreV2 core={
+    {
+        .header={2,sizeof(core),IFS_FS_GROUP_CORE,0,IFS_FS_CORE_ALL},
+        .write=write_file,.create=create_file,.remove=remove_file,.rename=rename_file,.truncate=truncate_file,
+        .probe=probe,.mount=mount,.unmount=unmount,.stat=stat_path,.directory_entry=list_path,.read=read_path
+    },
+    IFS_FS_IDENTITY_TAG_V2, identify_format_v2
+};
 static const IfsFsVolumeOpsV2 volume={.header={2,sizeof(volume),IFS_FS_GROUP_VOLUME,0,IFS_FS_VOLUME_QUERY|IFS_FS_VOLUME_LABEL_GET|IFS_FS_VOLUME_FORMAT|IFS_FS_VOLUME_CHECK|IFS_FS_VOLUME_SYNC},
  .check=check_volume,.format=format_volume,.sync=sync_volume,.query=query,.label=label_path};
 static const IfsFsMetadataOpsV2 meta={.header={2,sizeof(meta),IFS_FS_GROUP_METADATA,0,IFS_FS_META_GET_MODE|IFS_FS_META_READLINK},.get=metadata,.readlink=readlink_path};
 static const IfsFsGroupHeaderV2 *group(uint32_t id,uint32_t lo,uint32_t hi)
-{if(lo>2||hi<2)return NULL;if(id==IFS_FS_GROUP_CORE)return &core.header;if(id==IFS_FS_GROUP_ALLOCATION)return &allocation_ops.header;
+{if(lo>2||hi<2)return NULL;if(id==IFS_FS_GROUP_CORE)return &core.base.header;if(id==IFS_FS_GROUP_ALLOCATION)return &allocation_ops.header;
  if(id==IFS_FS_GROUP_DEFRAG)return &defrag_ops.header;
  if(id==IFS_FS_GROUP_FORMAT_PROFILE)return &format_ops.header;
  if(id==IFS_FS_GROUP_VOLUME)return &volume.header;
